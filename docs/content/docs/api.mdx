@@ -12,6 +12,7 @@ MineAuth が無い場合、API は登録されません。
 | --- | --- | --- | --- |
 | GET | `/stamps` | 必要 | 認証したプレイヤーの所持スタンプ (デフォルトスタンプを含む) |
 | GET | `/stamps/all` | 不要 | サーバーに存在する全スタンプ |
+| POST | `/boop` | 必要 | オンラインのプレイヤーに boop を送る |
 
 ## 📦 レスポンス
 
@@ -45,6 +46,52 @@ MineAuth が無い場合、API は登録されません。
 ### 並び順
 
 どちらの API も、絵文字スタンプを `sortOrder` の昇順 (よく使われる順) で先に、画像スタンプをショートコード順で後ろに並べて返します。
+
+## 💖 boop を送る
+
+`POST /boop` は、認証したプレイヤーとして、オンラインのプレイヤーに boop (相手の周りに小さなスタンプを浮かび上がらせる演出) を送ります。
+認証したプレイヤー自身はオフラインでも送れます。演出の開始だけを受け付けて、終了を待たずに応答します。
+
+### リクエスト
+
+```json
+{ "target": "Steve", "stamp": ":thinking-face:" }
+```
+
+| フィールド | 型 | 内容 |
+| --- | --- | --- |
+| `target` | string | 相手のプレイヤー名または UUID。オンラインである必要があります |
+| `stamp` | string | 送るスタンプのショートコード。認証したプレイヤーが所持している (デフォルトスタンプを含む) 必要があります。`minestamp.stamp.all` 権限を持つプレイヤーは、オフラインでもすべてのスタンプを所持しているとみなされます |
+
+リクエストボディは厳密に読み込まれるため、上記以外のキーを含めると `400` になります。
+
+### レスポンス
+
+```json
+{ "target": "8667ba71-b85a-4004-af54-457a9734eed7", "targetName": "Steve", "stamp": ":thinking-face:", "durationSeconds": 5.0 }
+```
+
+| フィールド | 型 | 内容 |
+| --- | --- | --- |
+| `target` | string | 相手の UUID |
+| `targetName` | string | 相手のプレイヤー名 |
+| `stamp` | string | 送ったスタンプのショートコード |
+| `durationSeconds` | number | 演出全体の長さ (秒) |
+
+### エラー
+
+| ステータス | `code` | 内容 |
+| --- | --- | --- |
+| 400 | `cannot_boop_self` | 自分自身に送ろうとした (config の `boop.allowSelf` が `false` の場合) |
+| 403 | `boop_disabled` | config の `boop.enabled` が `false` |
+| 403 | `stamp_not_owned` | スタンプを所持していない |
+| 404 | `stamp_not_found` | スタンプが存在しない |
+| 404 | `target_not_found` | 相手がオンラインではない |
+| 422 | `stamp_empty` | スタンプを縮小すると表示できる部分が残らない (透明な画像など)。クールダウンは消費されません |
+| 429 | `boop_cooldown` | クールダウン中。`details.remainingSeconds` に次に送れるまでの秒数が入ります |
+| 503 | `stamp_storage_unavailable` | オフラインのプレイヤーの所持スタンプをストレージから読み込めなかった |
+
+クールダウンは `/boop` コマンドと共有しており、どちらから送っても同じ時間 (config の `boop.cooldownSeconds`) 待つ必要があります。
 
 ## 🗂️ 絵文字の名前と並び順の対応表
 

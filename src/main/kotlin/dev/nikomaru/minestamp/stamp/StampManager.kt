@@ -10,8 +10,8 @@
 package dev.nikomaru.minestamp.stamp
 
 import dev.nikomaru.minestamp.MineStamp
-import dev.nikomaru.minestamp.config.FileType
 import dev.nikomaru.minestamp.config.LocalConfig
+import dev.nikomaru.minestamp.config.storage.FileType
 import dev.nikomaru.minestamp.font.EmojiFont
 import dev.nikomaru.minestamp.utils.Utils.objectExists
 import org.apache.commons.math3.distribution.EnumeratedDistribution
@@ -33,14 +33,14 @@ object StampManager : KoinComponent {
         }
 
     private fun getImageStamp(shortCode: String): ImageStamp? {
-        if (get<LocalConfig>().type == FileType.LOCAL) {
+        if (get<LocalConfig>().storage.type == FileType.LOCAL) {
             val file = plugin.dataFolder.resolve("image").resolve(shortCode.removePrefix("!"))
             if (!file.exists()) return null
         } else {
             val s3Client =
                 dev.nikomaru.minestamp.utils.Utils
                     .getS3Client()
-            val s3Config = get<LocalConfig>().s3Config!!
+            val s3Config = get<LocalConfig>().storage.s3!!
             if (s3Client.objectExists(s3Config.bucket, "image/${shortCode.removePrefix("!")}").not()) return null
         }
         return ImageStamp(shortCode)

@@ -10,6 +10,7 @@
 package dev.nikomaru.minestamp.api
 
 import dev.nikomaru.minestamp.MineStamp
+import dev.nikomaru.minestamp.api.handler.BoopHandler
 import dev.nikomaru.minestamp.api.handler.StampHandler
 import party.morino.mineauth.api.EndpointRegistrationException
 import party.morino.mineauth.api.MineAuthApi
@@ -39,7 +40,8 @@ class MineAuthIntegration(
             }
 
         try {
-            val registration = api.register(plugin, "minestamp", StampHandler())
+            // 同じ名前空間を 2 回登録すると衝突するため、全ハンドラーを 1 回の register にまとめて渡す
+            val registration = api.register(plugin, "minestamp", StampHandler(), BoopHandler())
             plugin.logger.info("Mounted ${registration.endpoints.size} endpoints under ${registration.basePath}")
         } catch (e: EndpointRegistrationException) {
             // 登録は全件失敗（all-or-nothing）のため、検証エラーの詳細をログに出力する

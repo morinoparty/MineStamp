@@ -56,7 +56,7 @@ object Utils : KoinComponent {
 
     private fun buildS3Client(): S3Client {
         val config = get<LocalConfig>()
-        val s3Config = config.s3Config ?: throw IllegalStateException("S3 config is not found")
+        val s3Config = config.storage.s3 ?: throw IllegalStateException("S3 config is not found")
         val credential = AwsBasicCredentials.create(s3Config.accessKey, s3Config.secretKey)
         return S3Client
             .builder()

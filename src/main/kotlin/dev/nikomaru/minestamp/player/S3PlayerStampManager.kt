@@ -37,7 +37,7 @@ class S3PlayerStampManager :
 
     override fun init(player: Player) {
         val s3Client = getS3Client()
-        val bucketName = get<LocalConfig>().s3Config!!.bucket
+        val bucketName = get<LocalConfig>().storage.s3!!.bucket
         val key = "player/${player.uniqueId}.json"
         if (!s3Client.objectExists(bucketName, key)) {
             val data =
@@ -53,7 +53,7 @@ class S3PlayerStampManager :
 
     override fun load(player: Player) {
         val s3Client = getS3Client()
-        val bucketName = get<LocalConfig>().s3Config!!.bucket
+        val bucketName = get<LocalConfig>().storage.s3!!.bucket
         val key = "player/${player.uniqueId}.json"
         val playerData = json.decodeFromString(PlayerData.serializer(), s3Client.getObjectAsString(bucketName, key))
         store(player, playerData.emoji, plugin.logger)
@@ -74,7 +74,7 @@ class S3PlayerStampManager :
         playerShortCodes[player.uniqueId] = newCodes
         playerEmoji[player.uniqueId] = (playerEmoji[player.uniqueId] ?: emptyList()) + stamp
         val s3Client = getS3Client()
-        val bucketName = get<LocalConfig>().s3Config!!.bucket
+        val bucketName = get<LocalConfig>().storage.s3!!.bucket
         val key = "player/${player.uniqueId}.json"
         val data =
             PlayerData(
@@ -102,7 +102,7 @@ class S3PlayerStampManager :
         playerEmoji[player.uniqueId] =
             (playerEmoji[player.uniqueId] ?: emptyList()).filterNot { it.shortCode == stamp.shortCode }
         val s3Client = getS3Client()
-        val bucketName = get<LocalConfig>().s3Config!!.bucket
+        val bucketName = get<LocalConfig>().storage.s3!!.bucket
         val key = "player/${player.uniqueId}.json"
         val data =
             PlayerData(
@@ -126,7 +126,7 @@ class S3PlayerStampManager :
 
     override fun loadAllPlayerData(): Map<UUID, List<String>> {
         val s3Client = getS3Client()
-        val bucketName = get<LocalConfig>().s3Config!!.bucket
+        val bucketName = get<LocalConfig>().storage.s3!!.bucket
         return s3Client
             .listObjectsV2Paginator { it.bucket(bucketName).prefix("player/") }
             .contents()
@@ -146,7 +146,7 @@ class S3PlayerStampManager :
 
     override fun readStoredShortCodes(uuid: UUID): List<String> {
         val s3Client = getS3Client()
-        val bucketName = get<LocalConfig>().s3Config!!.bucket
+        val bucketName = get<LocalConfig>().storage.s3!!.bucket
         val key = "player/$uuid.json"
         // オブジェクトがない場合のみ空扱いにする。それ以外のS3エラーはobjectExistsが例外として投げる
         if (!s3Client.objectExists(bucketName, key)) return emptyList()
@@ -158,7 +158,7 @@ class S3PlayerStampManager :
         shortCodes: List<String>
     ) {
         val s3Client = getS3Client()
-        val bucketName = get<LocalConfig>().s3Config!!.bucket
+        val bucketName = get<LocalConfig>().storage.s3!!.bucket
         s3Client.putObject(
             { it.bucket(bucketName).key("player/$uuid.json") },
             RequestBody.fromString(json.encodeToString(PlayerData(emoji = shortCodes)))

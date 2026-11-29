@@ -35,7 +35,7 @@ class StampArena : GameServerExtension() {
     // スタンプを送る側。/st を実行するため OP にする
     val alice by player("Alice", op = true)
 
-    // スタンプを見る側。他プレイヤーからの見え方を撮る
+    // スタンプを見る側。他プレイヤーからの見え方を撮る。OP ではないので /boop の権限の確認にも使う
     val bob by player("Bob")
 
     /**
@@ -62,7 +62,7 @@ class StampArena : GameServerExtension() {
                 )
             )
         }
-        // スタンプのクールダウンは表示 3 秒 + waitSecond 5 秒 = 8 秒。
+        // スタンプのクールダウンは表示 3 秒 + stamp.cooldownSeconds 5 秒 = 8 秒。
         // 前のテストの撮影前の 1.5 秒 + この settle 5 秒 + arena の 2 秒 = 8.5 秒空くので、次のテストの送信時には明けている
         isolation = Isolation.Reset(settle = 5.seconds)
     }
@@ -101,8 +101,11 @@ class StampArena : GameServerExtension() {
     }
 
     companion object {
-        /** MineStamp やサーバーが失敗時にチャットへ出す文言（旧シナリオの assert_no_log と同じ）。 */
+        /** MineStamp やサーバーが失敗時にチャットへ出す文言（旧シナリオの assert_no_log と同じ。boop の失敗も含む）。 */
         val STAMP_ERRORS =
-            Regex("(Unknown( or incomplete)? command|Stamp not found|do not have that stamp|cannot summon)")
+            Regex(
+                "(Unknown( or incomplete)? command|Stamp not found|do not have that stamp|cannot summon|" +
+                    "cannot boop|is not online|Boop is disabled|No permission|I'm sorry)"
+            )
     }
 }

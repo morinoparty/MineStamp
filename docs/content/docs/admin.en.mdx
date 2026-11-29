@@ -12,7 +12,7 @@ Generate public and private keys on the server<br />
 To run `/stamp generate keyPair`<br />
 
 If there is more than one server, this should be copied. <br />
-In addition, S3 is used for multiple servers, so configure S3 settings in config.json on each server.
+In addition, S3 is used for multiple servers, so configure the S3 connection in the `storage` section of config.json on each server.
 
 ## List of administrative commands
 
@@ -50,32 +50,96 @@ original file is [here](https://github.com/Nlkomaru/MineStamp/blob/master/src/ma
 ### config.json
 
 Basic configuration. This will always be placed on each server.
-The `stamp` section contains the rendering parameters used when summoning stamps, and the `font` section configures the font used for emoji stamps.
+The leading `version` is the version of the configuration file format (see "🔢 Versioning and automatic migration" below).
+The `storage` section configures where data is stored, the `stamp` section contains the rendering parameters used when summoning stamps, the `font` section configures the font used for emoji stamps, and the `boop` section configures `/boop`.
+If a `config.json` of the same `version` lacks a key, the default value is filled in on startup and on `/minestamp reload`. Existing values are kept as they are.
+
+The defaults are as follows.
 
 ```json
 {
-  "type": "S3",
-  "s3Config": {
-    "url": "http://minio.example.com:9000/",
-    "bucket" : "test",
-    "accessKey" : "minio",
-    "secretKey" : "minio123"
+  "version": "1.0.0",
+  "lang": "en_US",
+  "storage": {
+    "type": "LOCAL",
+    "s3": null
   },
-  "lang" : "en_US",
   "stamp": {
-    "second": 3,
+    "durationSeconds": 3,
+    "cooldownSeconds": 5.0,
     "size": 1.8,
     "particleSize": 1.0,
-    "accuracy": 32,
-    "waitSecond": 5.0
+    "accuracy": 32
   },
   "font": {
     "file": "FluentEmojiColor-CBDT.ttf",
     "url": "https://github.com/morinoparty/MineStamp/releases/download/fonts-v1/FluentEmojiColor-CBDT.ttf",
     "sha256": null
+  },
+  "boop": {
+    "enabled": true,
+    "cooldownSeconds": 10.0,
+    "allowSelf": false,
+    "notifyTarget": true,
+    "animation": {
+      "durationSeconds": 5.0,
+      "emojiCount": 16,
+      "emojiLifetimeSeconds": 2.4,
+      "riseHeight": 0.8,
+      "radius": 1.4,
+      "startHeightOffset": 0.3,
+      "viewDistance": 48.0
+    },
+    "emoji": {
+      "size": 0.5,
+      "accuracy": 12
+    }
   }
 }
 ```
+
+`lang` is the language code used for plugin messages (for example `en_US` or `ja_JP`).
+
+#### 🗄️ Storage (`storage`)
+
+Where stamp images and player data are stored.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `type` | `LOCAL` | `LOCAL` stores data in the plugin folder, and `S3` stores it in S3-compatible storage. |
+| `s3` | `null` | Connection to the S3-compatible storage. Required when `type` is `S3`; if it is missing, loading the configuration fails. |
+| `s3.url` | - | Endpoint URL of the S3-compatible storage. |
+| `s3.bucket` | - | Name of the bucket to use. It is created automatically if it does not exist. |
+| `s3.accessKey` | - | Access key. |
+| `s3.secretKey` | - | Secret key. |
+
+To use S3, set it as follows.
+
+```json
+"storage": {
+  "type": "S3",
+  "s3": {
+    "url": "http://minio.example.com:9000/",
+    "bucket": "test",
+    "accessKey": "minio",
+    "secretKey": "minio123"
+  }
+}
+```
+
+Because config.json contains the S3 credentials, it is never placed on S3 and always stays local on each server.
+
+#### ✨ Stamp rendering (`stamp`)
+
+Rendering parameters used when a stamp is summoned. The `[time]`, `[size]`, `[particle size]` and `[accuracy]` arguments of `/minestamp advance` correspond to `durationSeconds`, `size`, `particleSize` and `accuracy` respectively.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `durationSeconds` | `3` | Seconds the stamp is shown. Must be an integer. |
+| `cooldownSeconds` | `5.0` | Seconds after a stamp finishes before the same player can summon the next one. |
+| `size` | `1.8` | Overall size of the stamp. |
+| `particleSize` | `1.0` | Size of each particle that makes up the stamp. |
+| `accuracy` | `32` | Approximate number of dots the image is reduced to horizontally. Larger values give more detail but send more particles. |
 
 #### 🔤 Emoji font (`font`)
 
@@ -101,6 +165,74 @@ Microsoft Fluent Emoji is used by default. For example, to switch to Noto Color 
 On servers without internet access, place the font file in `fonts/` manually.
 If the font cannot be obtained or loaded, emoji stamps are disabled, but image stamps remain available.
 
+#### 💖 Boop (`boop`)
+
+Settings for `/boop <player> <shortCode>` and the HTTP API `POST /boop`. Small emojis appear one after another on a ring around the other player, float upward little by little and then disappear.
+The values are read again on every boop, so `/minestamp reload` applies them immediately.
+The motion of the effect is grouped in the `animation` section and the drawing of a single emoji in the `emoji` section.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `enabled` | `true` | If `false`, both `/boop` and `POST /boop` are disabled. |
+| `cooldownSeconds` | `10.0` | Seconds before the same player can send the next boop. The command and the HTTP API share it, and it is consumed only when a boop succeeds. |
+| `allowSelf` | `false` | If `true`, players can boop themselves. |
+| `notifyTarget` | `true` | If `true`, the player who was booped is notified in chat. |
+| `animation.durationSeconds` | `5.0` | Length of the whole effect in seconds. The last emoji also disappears within this time. |
+| `animation.emojiCount` | `16` | Total number of small emojis per boop. Their start times are spread evenly over the duration minus the lifetime of one emoji. |
+| `animation.emojiLifetimeSeconds` | `2.4` | Seconds from when one small emoji appears until it disappears. |
+| `animation.riseHeight` | `0.8` | Height in blocks that one emoji rises during its lifetime. |
+| `animation.radius` | `1.4` | Radius in blocks of the ring around the other player where emojis appear. |
+| `animation.startHeightOffset` | `0.3` | Height at which emojis appear, in blocks above the player's feet. |
+| `animation.viewDistance` | `48.0` | Distance in blocks from which the effect can be seen. |
+| `emoji.size` | `0.5` | Length of the longer side of one small emoji in blocks. |
+| `emoji.accuracy` | `12` | Number of dots along the longer side of one small emoji. Larger values give more detail but make the text sent to clients longer. |
+
+To keep a misconfiguration from overloading the server, the values are clamped at runtime (for example `animation.emojiCount` to 1-64, `animation.durationSeconds` to 0.2-30 and `emoji.accuracy` to 2-32).
+
+##### 🎨 How it is drawn
+
+Each small emoji is one Text Display entity. The stamp image is shrunk to a pixel-art grid whose longer side is `emoji.accuracy` dots and shown as text made of colored "█" characters. No resource pack is needed.
+
+- The display uses the `CENTER` billboard, so the emoji faces the viewer from any direction.
+- The background is transparent and the brightness is fixed at the maximum, so the emoji does not get dark at night or indoors.
+- A transparent dot is a bold space followed by a normal space, which has exactly the width of one "█", so the columns stay aligned.
+- The gaps between characters are filled with a shadow and an underline in the same color as the dot. Seen up close, a one-pixel gap remains at the top right of each dot.
+- Rising is drawn by teleport interpolation and the pop-in and shrink-out by Transformation interpolation, so the motion is smooth on the client. The emojis follow the other player when they move.
+- The entities are not saved to the world and are removed when the effect ends and when the plugin is disabled.
+
+### 🔢 Versioning and automatic migration
+
+The `version` in config.json is the version of the configuration file format (schema). It is managed separately from the plugin version. The plugin updates it automatically, so do not edit it by hand.
+
+- An old config.json without `version` is backed up as `config.backup-<old version>-<timestamp>.json` (for example `config.backup-0.0.0-20261129-153000.json`) and then migrated to the current format automatically on startup and on `/minestamp reload`. A file without `version` is treated as old version `0.0.0`. If a file with the same name already exists, a suffix such as `-1` or `-2` is added.
+- Values are carried over to the new keys. Keys the plugin does not recognize do not remain in the migrated config.json, but they remain in the backup.
+- A backup is created only when a migration is needed. It is not created when only missing keys are filled in.
+- If writing fails, the plugin keeps running with the migrated configuration in memory and migrates again on the next startup.
+
+The old keys map to the new keys as follows.
+
+| Old key (no `version`) | New key (`1.0.0`) |
+|------------------------|-------------------|
+| `type` | `storage.type` |
+| `s3Config` | `storage.s3` |
+| `stamp.second` | `stamp.durationSeconds` |
+| `stamp.waitSecond` | `stamp.cooldownSeconds` |
+
+`lang`, `font`, `stamp.size`, `stamp.particleSize` and `stamp.accuracy` are unchanged.
+
+A config.json with a newer `version` than the plugin supports is handled as follows.
+
+- Same major, newer minor or patch (for example `1.2.0`): it is loaded with a warning. The file is not rewritten.
+- Newer major (for example `2.0.0`) or a malformed `version`: on startup the plugin is disabled, and on `/minestamp reload` loading is aborted and the previous configuration stays in effect. In both cases the file is not modified.
+
+<Callout type="warn">
+Before downgrading to an older version of the plugin, restore the backup to `config.json` first. An older plugin cannot read the new format, runs with the `LOCAL` defaults and overwrites the configuration, so the S3 settings are lost.
+</Callout>
+
+<Callout type="warn">
+The backup contains `storage.s3.secretKey` (`s3Config.secretKey` in the old format) in plain text. Keep it private, just like config.json.
+</Callout>
+
 ### random.json
 
 This is the setting when using roulette tickets. Set the shortCode and the corresponding weight.
@@ -120,8 +252,13 @@ This is the setting when using roulette tickets. Set the shortCode and the corre
 ### player-default.json
 
 The list of default stamps every player can use from the start.
-The rendering parameters (`second`, etc.) have moved to the `stamp` section of config.json.
-Files in the old format are migrated automatically at startup.
+The rendering parameters have moved to the `stamp` section of config.json.
+Files in the old format are migrated automatically at startup: `second` moves to `stamp.durationSeconds`, `waitSecond` to `stamp.cooldownSeconds`, and `size`, `particleSize` and `accuracy` to the keys of the same name in `stamp`.
+If config.json is loaded read-only because it is a newer minor version, the old parameters are used only for that run and player-default.json is not rewritten. They are migrated on the next writable startup.
+
+<Callout>
+In a proxy setup, player-default.json is shared on S3, so the old parameters move only to the config.json of the server that starts first. Align the `stamp` section of the other servers by hand.
+</Callout>
 
 ```json
 {

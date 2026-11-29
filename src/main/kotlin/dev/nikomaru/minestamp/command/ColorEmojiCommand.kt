@@ -64,7 +64,7 @@ class ColorEmojiCommand : KoinComponent {
         }
         val config =
             get<LocalConfig>().stamp.copy(
-                second = time,
+                durationSeconds = time,
                 size = size,
                 particleSize = particleSize,
                 accuracy = accuracy
@@ -95,9 +95,9 @@ class ColorEmojiCommand : KoinComponent {
         stamp: Stamp,
         config: StampRenderConfig
     ) {
-        val waitSecond = config.waitSecond
+        val cooldownSeconds = config.cooldownSeconds
         if (!summonCooldown.add(sender.uniqueId)) {
-            sender.sendI18nRichMessage("minestamp.cannot-summon-in-a-row", waitSecond)
+            sender.sendI18nRichMessage("minestamp.cannot-summon-in-a-row", cooldownSeconds)
             return
         }
         try {
@@ -107,7 +107,7 @@ class ColorEmojiCommand : KoinComponent {
             if (packets.isEmpty()) return
             val count = 8
 
-            repeat(count * config.second) {
+            repeat(count * config.durationSeconds) {
                 // PacketEvents にはブロードキャストがないため、メインスレッドでオンラインプレイヤーを取得してから各自に送る
                 val players = Bukkit.getOnlinePlayers().toList()
                 coroutineScope {
@@ -123,7 +123,7 @@ class ColorEmojiCommand : KoinComponent {
                 delay(1000L / count)
             }
 
-            delay((1000L * waitSecond).toLong())
+            delay((1000L * cooldownSeconds).toLong())
         } finally {
             // 例外時もクールダウンが残らないよう必ず解除する
             summonCooldown.remove(sender.uniqueId)

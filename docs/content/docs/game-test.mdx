@@ -21,7 +21,9 @@ MineStamp のゲーム内テストは、[fukurou](https://github.com/morinoparty
 1. `stamp-thinking-face` — Alice が `/st :thinking-face:` を実行します。
 2. `stamp-sleeping-face` — Alice が `/st :sleeping-face:` を実行します。
 
-どちらのテストも、コマンドがサーバーに届いたログを確認してから 1.5 秒待ち、Alice と Bob が同時にスクリーンショットを撮ります。最後に、Alice のチャットにエラーが出ていないことを確認します。スタンプのクールダウン（表示 3 秒 + `waitSecond` 5 秒）は、前のテストの 1.5 秒、リセット後の 5 秒、`arena` の 2 秒を合わせた 8.5 秒で明けます。
+どちらのテストも、コマンドがサーバーに届いたログを確認してから 1.5 秒待ち、Alice と Bob が同時にスクリーンショットを撮ります。最後に、Alice のチャットにエラーが出ていないことを確認します。スタンプのクールダウン（表示 3 秒 + `stamp.cooldownSeconds` 5 秒）は、前のテストの 1.5 秒、リセット後の 5 秒、`arena` の 2 秒を合わせた 8.5 秒で明けます。
+
+`BoopTest`（タグ `boop`）のテストは `boop-rising-stamps` の 1 件です。Alice が `/boop Bob :thinking-face:` を実行して Bob のチャットに通知が届くことを確認し、演出（既定 5 秒）が終わるまで 8 秒待ちます。演出は tick 単位で進むため、サーバーが重いと実時間では長くなることを見込んで余裕を持たせています。続けて OP ではない Bob が `/boop Alice :sleeping-face:` を実行し、1.5 秒後に `boop-early`、さらに 1.5 秒後に `boop-late` を Alice と Bob の両方で撮影して、小さなスタンプ（Text Display）が浮かび上がっていく様子を比べられるようにします。Alice は正面視点のため、Alice の周りの演出が両方のカメラに写ります。最後に Alice を一人称視点に切り替え、Bob の方をやや見上げる向き（ピッチ -5 度）にしてから、Bob のクールダウン（既定 10 秒）が明けるまで 7.5 秒待ち、Bob がもう一度 `/boop Alice :sleeping-face:` を実行します。1.5 秒後に `boop-early-first-person`、さらに 1.5 秒後に `boop-late-first-person` を Alice だけが撮影し、boop された本人から絵文字がどう見え、視界をどれだけ塞ぐかを確認します。boop のクールダウンは送り主ごとで、boop を使うテストはこの 1 件だけなので、他のテストには影響しません。
 
 別の拡張クラスを作って `@ExtendWith` で並べると、拡張ごとに独立したサーバーが起動し、それぞれの結果（`paper-<バージョン>-<ラベル>`）がビューアに並びます。
 
@@ -55,14 +57,14 @@ sudo apt-get install --no-install-recommends -y xvfb xdotool x11-xserver-utils \
 
 | ジョブ | 内容 |
 | --- | --- |
-| `versions` | `morinoparty/fukurou/versions` で、テストするバージョンの一覧を決めます（既定は `1.21.6-`）。 |
+| `versions` | `morinoparty/fukurou/versions` で、テストするバージョンの一覧を決めます（既定は `26.1-`）。 |
 | `build` | プラグインを 1 回だけビルドします。 |
 | `test` | バージョンごとに `morinoparty/fukurou/setup` で仮想ディスプレイなどを用意し、`./gradlew gameTest` を実行します。PacketEvents は `StampArena` が GitHub のリリースから取得します。 |
 | `deploy` | `morinoparty/fukurou/ui` で全バージョン・全サーバーの結果をまとめたビューアを作り、S3 にアップロードします。 |
 | `preview` | テストの件数とビューアへのリンクを PR にコメントします。 |
 | `passed-versions` | すべてのテストに通ったバージョンの一覧をまとめ、ワークフローの output `passed-versions` として返します。 |
 
-MineStamp は Java 25 のバイトコードでビルドされており、Paper 1.21.4 以前では読み込めない（`Unsupported class file major version 69`）ため、既定の範囲は 1.21.6 以降にしています。`Game test` ワークフローを手動で実行するときは、バージョンの範囲、実行するテストの id（メソッド名）、タグ、Paper のチャンネルを選べます。
+MineStamp は Java 25 のバイトコードでビルドされており、Paper 1.21.4 以前では読み込めません（`Unsupported class file major version 69`）。既定では 26.1 以降（26.1.1・26.1.2・26.2・26.3 など）をテストします。`Game test` ワークフローを手動で実行するときは、バージョンの範囲、実行するテストの id（メソッド名）、タグ、Paper のチャンネルを選べます。
 
 ## 🚀 リリース時の Modrinth への公開
 

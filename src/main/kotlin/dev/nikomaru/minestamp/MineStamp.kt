@@ -12,6 +12,10 @@ package dev.nikomaru.minestamp
 import com.github.shynixn.mccoroutine.bukkit.SuspendingJavaPlugin
 import com.github.shynixn.mccoroutine.bukkit.registerSuspendingEvents
 import dev.nikomaru.minestamp.api.MineAuthIntegration
+import dev.nikomaru.minestamp.boop.BoopCooldown
+import dev.nikomaru.minestamp.boop.BoopRenderer
+import dev.nikomaru.minestamp.boop.BoopService
+import dev.nikomaru.minestamp.command.BoopCommand
 import dev.nikomaru.minestamp.command.ColorEmojiCommand
 import dev.nikomaru.minestamp.command.PlayerUtilCommand
 import dev.nikomaru.minestamp.command.PublishTicketCommand
@@ -19,14 +23,15 @@ import dev.nikomaru.minestamp.command.PurgeCommand
 import dev.nikomaru.minestamp.command.ReloadCommand
 import dev.nikomaru.minestamp.command.parser.StampArgumentParser
 import dev.nikomaru.minestamp.config.Config
-import dev.nikomaru.minestamp.config.FileType
 import dev.nikomaru.minestamp.config.LocalConfig
+import dev.nikomaru.minestamp.config.storage.FileType
 import dev.nikomaru.minestamp.listener.LoginEvent
 import dev.nikomaru.minestamp.listener.TicketInteractEvent
 import dev.nikomaru.minestamp.player.AbstractPlayerStampManager
 import dev.nikomaru.minestamp.player.LocalPlayerStampManager
 import dev.nikomaru.minestamp.player.S3PlayerStampManager
 import dev.nikomaru.minestamp.stamp.name.EmojiNameRegistry
+import kotlinx.serialization.SerializationException
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.plugin.java.JavaPlugin
@@ -78,10 +83,21 @@ open class MineStamp :
         logger.info("command setting")
         setCommand()
         logger.info("config setting")
-        Config.loadConfig()
+        // config.json 自体の不正だけを捕まえる。以降の読み込み処理の失敗は本物のエラーとしてそのまま伝える
+        val localConfig =
+            try {
+                Config.readLocalConfig()
+            } catch (e: IllegalStateException) {
+                disableForInvalidConfig(e)
+                return
+            } catch (e: SerializationException) {
+                disableForInvalidConfig(e)
+                return
+            }
+        Config.loadConfig(localConfig)
         logger.info("stamp manager setting")
         val stampManager: AbstractPlayerStampManager =
-            if (get<LocalConfig>().type == FileType.S3) {
+            if (get<LocalConfig>().storage.type == FileType.S3) {
                 S3PlayerStampManager()
             } else {
                 LocalPlayerStampManager()
@@ -98,10 +114,37 @@ open class MineStamp :
         setMineAuth()
     }
 
+    /**
+     * config.json を読み込めなかった場合に理由を出してプラグインを無効にする。
+     *
+     * 既定値（LOCAL）のまま動くと、S3 のデータと分かれてしまうため、起動を止める。
+     *
+     * @param e 読み込みに失敗した原因
+     */
+    private fun disableForInvalidConfig(e: Exception) {
+        logger.severe("Failed to load ${dataFolder.resolve("config.json").path}: ${e.message}")
+        logger.severe("MineStamp is disabled. Fix config.json (or restore a backup) and restart the server.")
+        server.pluginManager.disablePlugin(this)
+    }
+
+    /**
+     * プラグインの停止時に、再生中の boop の演出のエンティティを消す。
+     *
+     * 演出のエンティティは保存されないが、/reload などでサーバーを止めずに無効化した場合にワールドへ残らないようにする。
+     */
+    override suspend fun onDisableAsync() {
+        // 有効化の途中で失敗して Koin が無い場合もあるため、取得できたときだけ消す
+        GlobalContext.getOrNull()?.getOrNull<BoopRenderer>()?.removeAll()
+    }
+
     private fun setKoin() {
         val appModule =
             module {
                 single<MineStamp> { this@MineStamp }
+                // boop のクールダウンはコマンドと HTTP API で共有するため 1 つだけ生成する
+                single { BoopCooldown() }
+                single { BoopRenderer() }
+                single { BoopService() }
             }
 
         GlobalContext.getOrNull() ?: GlobalContext.startKoin {
@@ -130,7 +173,8 @@ open class MineStamp :
                 PublishTicketCommand(),
                 ReloadCommand(),
                 PlayerUtilCommand(),
-                PurgeCommand()
+                PurgeCommand(),
+                BoopCommand()
             )
         }
     }

@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
-import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
 
 /**
@@ -24,17 +25,18 @@ import java.io.File
  * デフォルト引数用の合成コンストラクタはDefaultConstructorMarkerを引数に取るので、その参照がないことを確認する
  */
 class StampHandlerLinkageTest {
-    @Test
-    @DisplayName("StampHandler does not call default-argument synthetic constructors")
-    fun doesNotReferenceDefaultConstructorMarker() {
+    @ParameterizedTest
+    @ValueSource(strings = ["StampHandler", "BoopHandler"])
+    @DisplayName("Handler does not call default-argument synthetic constructors")
+    fun doesNotReferenceDefaultConstructorMarker(handler: String) {
         // suspend関数やラムダの本体は StampHandler$... の別クラスにコンパイルされるため、それらも含めて検索する
         val packageDir =
             File(
                 StampHandler::class.java
-                    .getResource("StampHandler.class")!!
+                    .getResource("$handler.class")!!
                     .toURI()
             ).parentFile
-        val classFiles = packageDir.listFiles { file -> file.name.matches(Regex("""StampHandler(\$.*)?\.class""")) }
+        val classFiles = packageDir.listFiles { file -> file.name.matches(Regex("""$handler(\$.*)?\.class""")) }
         assertNotNull(classFiles)
         assertTrue(classFiles!!.isNotEmpty())
 

@@ -12,6 +12,7 @@ Without MineAuth, the API is not registered.
 | --- | --- | --- | --- |
 | GET | `/stamps` | Required | Stamps owned by the authenticated player (including default stamps) |
 | GET | `/stamps/all` | None | Every stamp on the server |
+| POST | `/boop` | Required | Sends a boop to an online player |
 
 ## 📦 Responses
 
@@ -45,6 +46,52 @@ The existing fields (`shortCode` and `type`) keep their meaning, so clients that
 ### Order
 
 Both endpoints return emoji stamps first in ascending `sortOrder` (most used first), followed by image stamps in shortcode order.
+
+## 💖 Sending a boop
+
+`POST /boop` sends a boop (an effect that floats small stamps around the other player) to an online player as the authenticated player.
+The authenticated player may be offline. The endpoint only starts the effect and responds without waiting for it to end.
+
+### Request
+
+```json
+{ "target": "Steve", "stamp": ":thinking-face:" }
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `target` | string | Name or UUID of the other player, who must be online |
+| `stamp` | string | Shortcode of the stamp to send, which the authenticated player must own (default stamps included). A player with the `minestamp.stamp.all` permission owns every stamp, even while offline |
+
+The request body is decoded strictly, so a body with any other key is rejected with `400`.
+
+### Response
+
+```json
+{ "target": "8667ba71-b85a-4004-af54-457a9734eed7", "targetName": "Steve", "stamp": ":thinking-face:", "durationSeconds": 5.0 }
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `target` | string | UUID of the other player |
+| `targetName` | string | Name of the other player |
+| `stamp` | string | Shortcode of the stamp that was sent |
+| `durationSeconds` | number | Length of the whole effect in seconds |
+
+### Errors
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| 400 | `cannot_boop_self` | The player tried to boop themselves (when `boop.allowSelf` in the config is `false`) |
+| 403 | `boop_disabled` | `boop.enabled` in the config is `false` |
+| 403 | `stamp_not_owned` | The player does not own the stamp |
+| 404 | `stamp_not_found` | The stamp does not exist |
+| 404 | `target_not_found` | The other player is not online |
+| 422 | `stamp_empty` | Nothing of the stamp is left to show once it is shrunk (for example a transparent image). The cooldown is not used |
+| 429 | `boop_cooldown` | The cooldown is running. `details.remainingSeconds` holds the seconds until the next boop |
+| 503 | `stamp_storage_unavailable` | The stamps of an offline player could not be read from storage |
+
+The cooldown is shared with the `/boop` command, so the same wait (`boop.cooldownSeconds` in the config) applies whichever one is used.
 
 ## 🗂️ Emoji name and order table
 

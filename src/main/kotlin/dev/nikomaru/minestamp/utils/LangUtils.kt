@@ -78,6 +78,12 @@ object LangUtils : KoinComponent {
                     return@forEach
                 }
             val properties = Properties()
+            // 既存サーバーの lang ファイルには後から追加したキー（boop など）が無いため、同梱の既定値を先に読み、
+            // ファイルの値で上書きする（管理者が編集した文言は保ったまま、欠けているキーだけを補う）
+            plugin.javaClass
+                .getResourceAsStream(
+                    "/lang/${file.name}"
+                )?.use { properties.load(it.reader(Charsets.UTF_8)) }
             file.inputStream().use { properties.load(it.reader(Charsets.UTF_8)) }
             properties.forEach { (k, v) -> newStore.register(k.toString(), locale, v.toString()) }
             loaded += file.nameWithoutExtension

@@ -9,8 +9,8 @@
 
 package dev.nikomaru.minestamp.stamp
 
-import dev.nikomaru.minestamp.config.FileType
 import dev.nikomaru.minestamp.config.LocalConfig
+import dev.nikomaru.minestamp.config.storage.FileType
 import dev.nikomaru.minestamp.utils.Utils.getS3Client
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
@@ -22,13 +22,13 @@ class ImageStamp(
     KoinComponent {
     init {
         val config = get<LocalConfig>()
-        if (config.type == FileType.LOCAL) {
+        if (config.storage.type == FileType.LOCAL) {
             image =
                 ImageIO.read(
                     plugin.dataFolder.resolve("image/${shortCode.removePrefix("!")}")
                 )
         } else {
-            val s3Config = config.s3Config!!
+            val s3Config = config.storage.s3!!
             val s3Client = getS3Client()
             s3Client
                 .getObject { it.bucket(s3Config.bucket).key("image/${shortCode.removePrefix("!")}") }

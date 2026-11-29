@@ -21,7 +21,9 @@ The tests live in `src/gameTest/kotlin` and run in a Gradle test suite named `ga
 1. `stamp-thinking-face` — Alice runs `/st :thinking-face:`.
 2. `stamp-sleeping-face` — Alice runs `/st :sleeping-face:`.
 
-Both tests check the log line that shows the server received the command, wait 1.5 seconds, and let Alice and Bob take a screenshot at the same time. At the end, they check that no error appeared in Alice's chat. The stamp cooldown (3 seconds of display + 5 seconds of `waitSecond`) is over after 8.5 seconds: 1.5 seconds from the previous test, 5 seconds after the reset and 2 seconds from `arena`.
+Both tests check the log line that shows the server received the command, wait 1.5 seconds, and let Alice and Bob take a screenshot at the same time. At the end, they check that no error appeared in Alice's chat. The stamp cooldown (3 seconds of display + 5 seconds of `stamp.cooldownSeconds`) is over after 8.5 seconds: 1.5 seconds from the previous test, 5 seconds after the reset and 2 seconds from `arena`.
+
+`BoopTest` (tag `boop`) has one test, `boop-rising-stamps`. Alice runs `/boop Bob :thinking-face:`, the test checks that the notification reaches Bob's chat, and it waits 8 seconds for the effect (5 seconds by default) to end. The effect advances in ticks, so it can take longer in real time on a busy server, and the wait leaves room for that. Then Bob, who is not an operator, runs `/boop Alice :sleeping-face:`. Alice and Bob both take `boop-early` 1.5 seconds later and `boop-late` another 1.5 seconds later, so that the small stamps (Text Displays) can be compared while they rise. Because Alice uses the front view, the effect around Alice appears in both cameras. Finally, Alice switches to the first-person view and looks slightly up toward Bob (pitch -5 degrees). The test waits 7.5 seconds until Bob's cooldown (10 seconds by default) is over, and Bob runs `/boop Alice :sleeping-face:` again. Only Alice takes `boop-early-first-person` 1.5 seconds later and `boop-late-first-person` another 1.5 seconds later, to check how the emojis look to the booped player and how much they block the view. The boop cooldown is per sender and this is the only test that uses boop, so other tests are not affected.
 
 When another extension class is added and listed with `@ExtendWith`, each extension starts its own independent server, and each result (`paper-<version>-<label>`) is shown side by side in the viewer.
 
@@ -55,14 +57,14 @@ To run only some tests, use Gradle's `--tests` (for example `--tests '*stamp-thi
 
 | Job | Description |
 | --- | --- |
-| `versions` | Decides the list of versions to test with `morinoparty/fukurou/versions` (the default is `1.21.6-`). |
+| `versions` | Decides the list of versions to test with `morinoparty/fukurou/versions` (the default is `26.1-`). |
 | `build` | Builds the plugin only once. |
 | `test` | For each version, prepares the virtual display and other tools with `morinoparty/fukurou/setup` and runs `./gradlew gameTest`. `StampArena` downloads PacketEvents from its GitHub release. |
 | `deploy` | Builds a viewer of the results of every version and every server with `morinoparty/fukurou/ui`, and uploads it to S3. |
 | `preview` | Comments the test counts and a link to the viewer on the PR. |
 | `passed-versions` | Collects the versions whose tests all passed and returns them as the workflow output `passed-versions`. |
 
-MineStamp is built as Java 25 bytecode, which Paper 1.21.4 and older cannot load (`Unsupported class file major version 69`), so the default range starts at 1.21.6. When the `Game test` workflow is run by hand, the version range, the ids (method names) of the tests to run, tags and the Paper channel can be chosen.
+MineStamp is built as Java 25 bytecode, which Paper 1.21.4 and older cannot load (`Unsupported class file major version 69`). By default, 26.1 and later (26.1.1, 26.1.2, 26.2, 26.3 and so on) are tested. When the `Game test` workflow is run by hand, the version range, the ids (method names) of the tests to run, tags and the Paper channel can be chosen.
 
 Running the tests starts a Minecraft server and clients, which means accepting the [Minecraft EULA](https://www.minecraft.net/eula).
 

@@ -12,7 +12,7 @@ MineStamp が利用するライブラリ (Kotlin、AWS SDK など) はプラグ�
 `/stamp generate keyPair` を実行します。
 
 その後、複数サーバーの場合にはこれをコピーします。
-また複数サーバーの場合S3を使用するため、各サーバーのconfig.jsonにてS3の設定を行います。
+また複数サーバーの場合はS3を使用するため、各サーバーの config.json の `storage` セクションでS3の接続先を設定します。
 
 ## 管理用コマンド一覧
 
@@ -41,32 +41,96 @@ description: フォント更新で描画できなくなった絵文字を、全�
 ### config.json
 
 基本的な設定です。 これは必ず各サーバーに置かれることになります。
-`stamp` セクションはスタンプ召喚時の描画パラメータ、`font` セクションは絵文字スタンプに使うフォントの設定です。
+先頭の `version` は設定ファイルの形式のバージョンです (詳しくは後述の「🔢 バージョンと自動移行」を参照してください)。
+`storage` セクションはデータの保存先、`stamp` セクションはスタンプ召喚時の描画パラメータ、`font` セクションは絵文字スタンプに使うフォントの設定、`boop` セクションは `/boop` の設定です。
+同じ `version` の `config.json` に欠けているキーがある場合は、起動時と `/minestamp reload` 時に既定値で補われます。既存の値はそのまま残ります。
+
+次は既定値です。
 
 ```json
 {
-  "type": "S3",
-  "s3Config": {
-    "url": "http://minio.example.com:9000/",
-    "bucket" : "test",
-    "accessKey" : "minio",
-    "secretKey" : "minio123"
+  "version": "1.0.0",
+  "lang": "en_US",
+  "storage": {
+    "type": "LOCAL",
+    "s3": null
   },
-  "lang": "ja_JP",
   "stamp": {
-    "second": 3,
+    "durationSeconds": 3,
+    "cooldownSeconds": 5.0,
     "size": 1.8,
     "particleSize": 1.0,
-    "accuracy": 32,
-    "waitSecond": 5.0
+    "accuracy": 32
   },
   "font": {
     "file": "FluentEmojiColor-CBDT.ttf",
     "url": "https://github.com/morinoparty/MineStamp/releases/download/fonts-v1/FluentEmojiColor-CBDT.ttf",
     "sha256": null
+  },
+  "boop": {
+    "enabled": true,
+    "cooldownSeconds": 10.0,
+    "allowSelf": false,
+    "notifyTarget": true,
+    "animation": {
+      "durationSeconds": 5.0,
+      "emojiCount": 16,
+      "emojiLifetimeSeconds": 2.4,
+      "riseHeight": 0.8,
+      "radius": 1.4,
+      "startHeightOffset": 0.3,
+      "viewDistance": 48.0
+    },
+    "emoji": {
+      "size": 0.5,
+      "accuracy": 12
+    }
   }
 }
 ```
+
+`lang` はプラグインのメッセージに使う言語コードです (例: `en_US`、`ja_JP`)。
+
+#### 🗄️ 保存先 (`storage`)
+
+スタンプ画像とプレイヤーデータの保存先です。
+
+| キー | 既定値 | 説明 |
+|------|--------|------|
+| `type` | `LOCAL` | `LOCAL` の場合はプラグインのフォルダに、`S3` の場合は S3 互換ストレージに保存します。 |
+| `s3` | `null` | S3 互換ストレージの接続先です。`type` が `S3` の場合は必須で、無い場合は設定の読み込みに失敗します。 |
+| `s3.url` | - | S3 互換ストレージのエンドポイントの URL です。 |
+| `s3.bucket` | - | 使用するバケット名です。存在しない場合は自動で作成されます。 |
+| `s3.accessKey` | - | アクセスキーです。 |
+| `s3.secretKey` | - | シークレットキーです。 |
+
+S3 を使用する場合は次のように設定します。
+
+```json
+"storage": {
+  "type": "S3",
+  "s3": {
+    "url": "http://minio.example.com:9000/",
+    "bucket": "test",
+    "accessKey": "minio",
+    "secretKey": "minio123"
+  }
+}
+```
+
+config.json には S3 の認証情報が含まれるため、S3 には置かず、常に各サーバーのローカルに置きます。
+
+#### ✨ スタンプの描画 (`stamp`)
+
+スタンプを召喚したときの描画パラメータです。`/minestamp advance` の `[time]`、`[size]`、`[particle size]`、`[accuracy]` は、それぞれ `durationSeconds`、`size`、`particleSize`、`accuracy` に対応します。
+
+| キー | 既定値 | 説明 |
+|------|--------|------|
+| `durationSeconds` | `3` | スタンプを表示する秒数です。整数で指定します。 |
+| `cooldownSeconds` | `5.0` | スタンプの表示が終わってから、同じプレイヤーが次のスタンプを召喚できるまでの秒数です。 |
+| `size` | `1.8` | スタンプ全体の大きさです。 |
+| `particleSize` | `1.0` | スタンプを構成するパーティクル 1 つの大きさです。 |
+| `accuracy` | `32` | 画像の横方向を何ドットに間引いて描くかの目安です。大きくすると細かくなりますが、送るパーティクルが増えます。 |
 
 #### 🔤 絵文字フォント (`font`)
 
@@ -92,6 +156,74 @@ description: フォント更新で描画できなくなった絵文字を、全�
 インターネットに接続できないサーバーでは、フォントファイルを手動で `fonts/` に配置してください。
 フォントを取得・読み込みできなかった場合、絵文字スタンプは無効になりますが、画像スタンプは引き続き利用できます。
 
+#### 💖 boop (`boop`)
+
+`/boop <player> <shortCode>` と HTTP API の `POST /boop` の設定です。相手のプレイヤーを囲む輪の上に小さな絵文字を時間をずらして出現させ、少しずつ浮かび上がらせてから消します。
+値は実行のたびに読み直されるため、`/minestamp reload` ですぐに反映されます。
+演出の動きは `animation`、絵文字 1 つの描画は `emoji` のセクションにまとめられています。
+
+| キー | 既定値 | 説明 |
+|------|--------|------|
+| `enabled` | `true` | `false` の場合、`/boop` と `POST /boop` の両方を無効にします。 |
+| `cooldownSeconds` | `10.0` | 同じプレイヤーが次の boop を送れるまでの秒数です。コマンドと HTTP API で共有し、送信に成功したときだけ消費します。 |
+| `allowSelf` | `false` | `true` の場合、自分自身に boop を送れます。 |
+| `notifyTarget` | `true` | `true` の場合、boop された相手のチャットに通知します。 |
+| `animation.durationSeconds` | `5.0` | 演出全体の長さ (秒) です。最後の絵文字もこの時間内に消えます。 |
+| `animation.emojiCount` | `16` | 1 回の boop で出現させる小さな絵文字の総数です。出現時刻は、演出の長さから 1 つの寿命を引いた時間に均等に割り振られます。 |
+| `animation.emojiLifetimeSeconds` | `2.4` | 小さな絵文字 1 つが出現してから消えるまでの秒数です。 |
+| `animation.riseHeight` | `0.8` | 絵文字 1 つが寿命の間に浮かび上がる高さ (ブロック) です。 |
+| `animation.radius` | `1.4` | 相手のプレイヤーを中心とした出現位置の輪の半径 (ブロック) です。 |
+| `animation.startHeightOffset` | `0.3` | 出現時の高さ (足元からのブロック数) です。 |
+| `animation.viewDistance` | `48.0` | 演出が見える距離 (ブロック) です。 |
+| `emoji.size` | `0.5` | 小さな絵文字 1 つの長いほうの辺の長さ (ブロック) です。 |
+| `emoji.accuracy` | `12` | 小さな絵文字 1 つの長いほうの辺のドット数です。大きくすると細かくなりますが、送るテキストが長くなります。 |
+
+設定ミスでサーバーに負荷がかからないよう、値は実行時に範囲内へ丸められます (例: `animation.emojiCount` は 1〜64、`animation.durationSeconds` は 0.2〜30、`emoji.accuracy` は 2〜32)。
+
+##### 🎨 描画のしくみ
+
+小さな絵文字 1 つは、1 体の Text Display エンティティで描画されます。スタンプの画像を、長いほうの辺が `emoji.accuracy` ドットのドット絵に縮小し、色付きの「█」を並べたテキストとして表示します。リソースパックは必要ありません。
+
+- ビルボード (`CENTER`) で表示されるため、どの方向から見ても絵文字が正面を向きます。
+- 背景は透明にし、明るさを最大に固定しているため、夜や屋内でも暗くなりません。
+- 透明なドットは、太字の半角スペースと通常の半角スペースを組み合わせて「█」と同じ幅を空けるため、列がずれません。
+- 文字どうしの隙間は、ドットと同じ色の影と下線で埋めています。間近で見ると、各ドットの右上に 1 ピクセルの隙間が残ります。
+- 上昇はテレポートの補間、出現と消滅の拡大縮小は Transformation の補間で、クライアント側で滑らかに描画されます。相手のプレイヤーが動いても、絵文字は付いていきます。
+- エンティティはワールドに保存されず、演出の終了時とプラグインの停止時に削除されます。
+
+### 🔢 バージョンと自動移行
+
+config.json の `version` は、設定ファイルの形式 (スキーマ) のバージョンです。プラグイン本体のバージョンとは別に管理されます。プラグインが自動で書き換えるため、手で編集しないでください。
+
+- `version` が無い古い形式の config.json は、起動時と `/minestamp reload` 時に、元のファイルを `config.backup-<旧version>-<日時>.json` (例: `config.backup-0.0.0-20261129-153000.json`) としてバックアップしてから、自動で現在の形式に移行されます。`version` が無いファイルの旧version は `0.0.0` として扱われます。同じ名前のファイルがある場合は、末尾に `-1`、`-2` などが付きます。
+- 値は新しいキーに引き継がれます。プラグインが認識しないキーは移行後の config.json には残りませんが、バックアップには残ります。
+- 移行が必要な場合だけバックアップを作成します。欠けているキーを補うだけの場合は作成しません。
+- 書き込みに失敗した場合は、移行した設定をメモリ上で使って起動を続け、次回の起動時に再び移行します。
+
+旧キーと新キーの対応は次のとおりです。
+
+| 旧キー (`version` なし) | 新キー (`1.0.0`) |
+|-------------------------|------------------|
+| `type` | `storage.type` |
+| `s3Config` | `storage.s3` |
+| `stamp.second` | `stamp.durationSeconds` |
+| `stamp.waitSecond` | `stamp.cooldownSeconds` |
+
+`lang`、`font`、`stamp.size`、`stamp.particleSize`、`stamp.accuracy` は変わりません。
+
+プラグインが対応しているより新しい `version` の config.json の扱いは次のとおりです。
+
+- major が同じで minor 以下が新しい場合 (例: `1.2.0`): 警告を出したうえで読み込みます。ファイルは書き換えません。
+- major が新しい場合 (例: `2.0.0`) や `version` の形式が不正な場合: 起動時はプラグインを無効にし、`/minestamp reload` 時は読み込みを中止して以前の設定のまま動作します。どちらの場合もファイルは変更しません。
+
+<Callout type="warn">
+古いバージョンのプラグインに戻す場合は、先にバックアップを `config.json` に戻してください。古いプラグインは新しい形式を読めず、`LOCAL` の既定値で動作して設定を上書きするため、S3 の設定が失われます。
+</Callout>
+
+<Callout type="warn">
+バックアップには `storage.s3.secretKey` (旧形式では `s3Config.secretKey`) が平文で含まれます。config.json と同様に、外部に公開しないよう管理してください。
+</Callout>
+
 ### random.json
 
 ランダムチケットを使った際の設定です。 shortCodeとそれに対応する重みを設定します。
@@ -111,8 +243,13 @@ description: フォント更新で描画できなくなった絵文字を、全�
 ### player-default.json
 
 全プレイヤーが最初から使える既定スタンプの一覧です。
-描画パラメータ (`second` など) は config.json の `stamp` セクションに移動しました。
-旧フォーマットのファイルは起動時に自動で移行されます。
+描画パラメータは config.json の `stamp` セクションに移動しました。
+旧フォーマットのファイルは起動時に自動で移行され、`second` は `stamp.durationSeconds` に、`waitSecond` は `stamp.cooldownSeconds` に、`size`、`particleSize`、`accuracy` は `stamp` の同じ名前のキーに移ります。
+config.json が新しい minor 版で読み取り専用として読み込まれている場合は、旧パラメータをその起動中だけ使い、player-default.json は書き換えません。書き込みできる状態で次に起動したときに移行されます。
+
+<Callout>
+Proxy 構成では player-default.json が S3 上で共有されるため、旧パラメータが移るのは最初に起動したサーバーの config.json だけです。他のサーバーの `stamp` セクションは手で揃えてください。
+</Callout>
 
 ```json
 {

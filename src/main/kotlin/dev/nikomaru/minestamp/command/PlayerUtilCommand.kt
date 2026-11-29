@@ -31,6 +31,7 @@ class PlayerUtilCommand : KoinComponent {
         actor.sendI18nRichMessage("minestamp.help.header")
         actor.sendI18nRichMessage("minestamp.help.stamp")
         actor.sendI18nRichMessage("minestamp.help.list")
+        actor.sendI18nRichMessage("minestamp.help.boop")
         actor.sendI18nRichMessage("minestamp.help.help")
         // 権限のあるコマンドだけを表示する
         if (actor.hasPermission("minestamp.command.advance")) {

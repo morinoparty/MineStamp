@@ -13,6 +13,9 @@ description: Display emoji overhead.<br />
 command:`/minestamp list`<br />
 description: Displays a list of stamps, most frequently used emoji first.<br />
 Emoji stamps are shown with a name in the client language (for example `🍕 pizza`), and hovering shows the shortcode. Clicking puts `/stamp <shortCode>` in the chat box.<br />
+command: `/boop <player> <shortCode>`<br />
+example: `/boop Steve :thinking-face:`<br />
+description: Floats many small copies of an emoji you own around the given player. See [Sending a boop](#-sending-a-boop) for details.<br />
 
 ## Basic usage
 
@@ -20,6 +23,21 @@ Emoji stamps are shown with a name in the client language (for example `🍕 piz
 2. Pictograms are displayed overhead.
 3. It is also displayed to other players.
 4. It disappears after a certain period of time.
+
+## 💖 Sending a boop
+
+Running `/boop <player> <shortCode>` makes small emojis appear one after another around the other player, float upward and then disappear.
+
+1. Make sure the other player is online.
+2. Run the command with an emoji you own. Example: `/boop Steve :thinking-face:`
+3. Small emojis float up around the other player and are shown to every player nearby. The emojis face the viewer from any direction.
+4. The other player's chat shows who sent the boop.
+
+- The emojis you can send are the same as for `/stamp`: the emojis you own, including the default ones.
+- Boops cannot be sent back to back. The time until the next boop (10 seconds by default) is shown in chat.
+- You cannot boop yourself unless the server settings allow it.
+- No permission is required, so players who are not operators can use it.
+- An emoji that shows nothing once shrunk (such as a transparent image) cannot be sent. In that case no cooldown is applied.
 
 ## How to use roulette tickets
 

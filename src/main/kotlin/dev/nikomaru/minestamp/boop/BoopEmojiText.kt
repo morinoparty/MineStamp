@@ -12,7 +12,6 @@ package dev.nikomaru.minestamp.boop
 import dev.nikomaru.minestamp.boop.data.EmojiPixelGrid
 import dev.nikomaru.minestamp.boop.data.EmojiTextLayout
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
@@ -63,9 +62,11 @@ object BoopEmojiText {
      * @return 行ごとに改行で区切ったテキスト。Text Display は左揃え・影ありで表示すること
      */
     fun build(grid: EmojiPixelGrid): Component {
-        val builder = Component.text()
+        // TextComponent.Builder#build は Adventure のバージョンで戻り値の型が変わり、古い Paper で NoSuchMethodError になる。
+        // そのためビルダーを使わず、子のリストを textOfChildren でまとめる
+        val children = mutableListOf<Component>()
         for (row in 0 until grid.rows) {
-            if (row > 0) builder.append(Component.newline())
+            if (row > 0) children.add(Component.newline())
             // 右端の透明なドットを除いた、この行で描く列数
             val visibleColumns = (grid.columns - 1 downTo 0).firstOrNull { grid[it, row] != null }?.plus(1) ?: 0
             var column = 0
@@ -74,33 +75,33 @@ object BoopEmojiText {
                 val color = grid[column, row]
                 var end = column + 1
                 while (end < visibleColumns && grid[end, row] == color) end++
-                appendRun(builder, color, end - column)
+                appendRun(children, color, end - column)
                 column = end
             }
         }
-        return builder.build()
+        return Component.textOfChildren(*children.toTypedArray())
     }
 
     /**
      * 同じ色が続くドットを 1 つのコンポーネントとして追加する。
      *
-     * @param builder 追加先
+     * @param children 追加先
      * @param color 色（0xRRGGBB）。透明なら null
      * @param count 続くドットの数
      */
     private fun appendRun(
-        builder: TextComponent.Builder,
+        children: MutableList<Component>,
         color: Int?,
         count: Int
     ) {
         if (color == null) {
             // 太字のスペース（5）と通常のスペース（4）で「█」と同じ 9 ピクセルを空ける
-            builder.append(Component.text(SPACE.repeat(count)).decoration(TextDecoration.BOLD, true))
-            builder.append(Component.text(SPACE.repeat(count)).decoration(TextDecoration.BOLD, false))
+            children.add(Component.text(SPACE.repeat(count)).decoration(TextDecoration.BOLD, true))
+            children.add(Component.text(SPACE.repeat(count)).decoration(TextDecoration.BOLD, false))
             return
         }
         // 影をドットと同じ色にして右と下の 1 ピクセルの隙間を埋め、下線（とその影）で行間を埋める
-        builder.append(
+        children.add(
             Component
                 .text(PIXEL_GLYPH.toString().repeat(count), TextColor.color(color))
                 .decoration(TextDecoration.BOLD, false)

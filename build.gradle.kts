@@ -121,7 +121,7 @@ tasks {
         val plugins =
             runPaper.downloadPluginsSpec {
                 github("Test-Account666", "PlugManX", "2.4.1", "PlugManX-2.4.1.jar")
-                github("retrooper", "packetevents", "v2.14.0", "packetevents-spigot-2.14.0.jar")
+                github("retrooper", "packetevents", "v2.15.0", "packetevents-spigot-2.15.0.jar")
                 github("jpenilla", "TabTPS", "v1.3.25", "tabtps-spigot-1.3.25.jar")
             }
         downloadPlugins {

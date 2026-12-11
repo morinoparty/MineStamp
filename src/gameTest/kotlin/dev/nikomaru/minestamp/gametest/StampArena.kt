@@ -57,8 +57,8 @@ class StampArena : GameServerExtension() {
             dependency(
                 PluginSource.githubRelease(
                     "retrooper/packetevents",
-                    tag = "v2.14.0",
-                    asset = "packetevents-spigot-2.14.0.jar"
+                    tag = "v2.15.0",
+                    asset = "packetevents-spigot-2.15.0.jar"
                 )
             )
         }

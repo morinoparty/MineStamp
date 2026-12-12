@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 paper = "26.3.build.258-stable"
 mccoroutine = "2.23.0"
 cloud = "2.2.0-SNAPSHOT"

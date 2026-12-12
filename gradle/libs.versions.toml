@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.4.21"
-paper = "26.3.build.258-stable"
+paper = "26.3.build.273-stable"
 mccoroutine = "2.23.0"
 cloud = "2.2.0-SNAPSHOT"
 cloudPaper = "2.0.1"

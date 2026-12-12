@@ -5,8 +5,8 @@ description: fukurou の Kotlin ハーネスを使い、実際のサーバーと
 
 ## 🧭 概要
 
-MineStamp のゲーム内テストは、[fukurou](https://github.com/morinoparty/fukurou) の Kotlin ハーネスを使った JUnit のテストとして書かれています。fukurou は実際の Paper サーバーと、プレイヤーごとのバニラ Minecraft クライアントを起動し、テストのコードどおりにキー入力・コマンド・スクリーンショットを行います。
-テストは `src/gameTest/kotlin` にあり、`gameTest` という Gradle のテストスイートで実行されます。このスイートは `./gradlew build` や `task check` には含まれません。GitHub Actions ではプルリクエストごとに実行され、全バージョンの結果をまとめたビューアへのリンクが PR にコメントされます。
+MineStamp のゲーム内テストは、[fukurou](https://github.com/morinoparty/fukurou) v3 の Kotlin ハーネスを使った JUnit のテストとして書かれています。fukurou は実際の Paper サーバーと、プレイヤーごとのバニラ Minecraft クライアントを起動し、テストのコードどおりにキー入力・コマンド・スクリーンショットを行います。
+テストは `src/gameTest/kotlin` にあり、`gameTest` という Gradle のテストスイートで実行されます。`gameTest` は 1 つのテスト JVM で実行され、Minecraft のバージョンなどはタスクの入力ではないため、毎回実行されます（ビルドキャッシュから復元されません）。このスイートは `./gradlew build` や `task check` には含まれません。GitHub Actions ではプルリクエストごとに実行され、全バージョンの結果をまとめたビューアへのリンクが PR にコメントされます。
 
 ## 🏟️ サーバーとテスト
 
@@ -29,13 +29,13 @@ MineStamp のゲーム内テストは、[fukurou](https://github.com/morinoparty
 
 ## 🖥️ 実行方法
 
-ゲーム内テストには Linux（x86_64）と Xvfb・xdotool・xmodmap・Mesa が必要です。通常は GitHub Actions で実行します。手元で実行する場合は、次のパッケージを入れてから `task game-test` を実行します。バージョンなどを指定する場合は、Gradle を直接実行します。
+ゲーム内テストには Linux（x86_64）と Xvfb・xdotool・xmodmap・Mesa が必要です。GPU の無い環境では、Mesa のソフトウェア実装の Vulkan（lavapipe）と `LIBGL_ALWAYS_SOFTWARE=true` も必要です。通常は GitHub Actions で実行します。手元で実行する場合は、次のパッケージを入れてから `task game-test` を実行します。バージョンなどを指定する場合は、Gradle を直接実行します。
 
 ```sh
 sudo apt-get install --no-install-recommends -y xvfb xdotool x11-xserver-utils \
   libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libopenal1 libvulkan1 mesa-vulkan-drivers \
   libxrandr2 libxinerama1 libxcursor1 libxi6
-./gradlew gameTest -Pfukurou.acceptEula=true -Pfukurou.minecraftVersion=26.2
+./gradlew gameTest -Pfukurou.acceptEula=true -Pfukurou.minecraftVersion=26.3
 ```
 
 結果は `build/fukurou/out/paper-<バージョン>-stamp-arena/` に保存されます。主なプロパティは次のとおりです。
@@ -43,7 +43,7 @@ sudo apt-get install --no-install-recommends -y xvfb xdotool x11-xserver-utils \
 | プロパティ | 内容 |
 | --- | --- |
 | `fukurou.acceptEula` | `true` にすると Minecraft EULA に同意したことになります（必須）。 |
-| `fukurou.minecraftVersion` | 起動するバージョンです。省略すると 26.2 です。 |
+| `fukurou.minecraftVersion` | 起動するバージョンです。省略すると 26.3 です。 |
 | `fukurou.paperChannel` | 使う Paper のビルドの最も不安定なチャンネル（`stable` / `beta` / `alpha`）です。省略すると `alpha` です。 |
 | `fukurou.plugin.minestamp` | テストするプラグインの JAR です。省略すると `shadowJar` の成果物を使います。 |
 | `fukurou.outDir` | 結果の出力先です。省略すると `build/fukurou/out` です。 |
@@ -57,14 +57,14 @@ sudo apt-get install --no-install-recommends -y xvfb xdotool x11-xserver-utils \
 
 | ジョブ | 内容 |
 | --- | --- |
-| `versions` | `morinoparty/fukurou/versions` で、テストするバージョンの一覧を決めます（既定は `26.1-`）。 |
+| `versions` | `morinoparty/fukurou/versions@v3` で、テストするバージョンの一覧を決めます（既定は `26.1-`）。 |
 | `build` | プラグインを 1 回だけビルドします。 |
-| `test` | バージョンごとに `morinoparty/fukurou/setup` で仮想ディスプレイなどを用意し、`./gradlew gameTest` を実行します。PacketEvents は `StampArena` が GitHub のリリースから取得します。 |
-| `deploy` | `morinoparty/fukurou/ui` で全バージョン・全サーバーの結果をまとめたビューアを作り、S3 にアップロードします。 |
+| `test` | バージョンごとに `morinoparty/fukurou/setup@v3` で仮想ディスプレイと Mesa のソフトウェア描画（lavapipe）を用意し、`./gradlew gameTest` を実行します。PacketEvents は `StampArena` が GitHub のリリースから取得します。 |
+| `deploy` | `morinoparty/fukurou/ui@v3` で全バージョン・全サーバーの結果をまとめたビューアを作り、S3 にアップロードします。 |
 | `preview` | テストの件数とビューアへのリンクを PR にコメントします。 |
 | `passed-versions` | すべてのテストに通ったバージョンの一覧をまとめ、ワークフローの output `passed-versions` として返します。 |
 
-MineStamp は Java 25 のバイトコードでビルドされており、Paper 1.21.4 以前では読み込めません（`Unsupported class file major version 69`）。既定では 26.1 以降（26.1.1・26.1.2・26.2・26.3 など）をテストします。`Game test` ワークフローを手動で実行するときは、バージョンの範囲、実行するテストの id（メソッド名）、タグ、Paper のチャンネルを選べます。
+MineStamp は Java 25 のバイトコードでビルドされており、Paper 1.21.4 以前では読み込めません（`Unsupported class file major version 69`）。既定では 26.1 以降（26.1.1・26.1.2・26.2・26.3・26.4 など）をテストします。`Game test` ワークフローを手動で実行するときは、バージョンの範囲、実行するテストの id（メソッド名）、タグ、Paper のチャンネルを選べます。
 
 ## 🚀 リリース時の Modrinth への公開
 

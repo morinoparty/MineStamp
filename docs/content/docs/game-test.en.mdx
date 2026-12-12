@@ -5,8 +5,8 @@ description: Tests that check how stamps look on a real server and client, using
 
 ## 🧭 Overview
 
-MineStamp's in-game tests are JUnit tests written with the Kotlin harness of [fukurou](https://github.com/morinoparty/fukurou). fukurou starts a real Paper server and one vanilla Minecraft client per player, and presses keys, sends commands and takes screenshots as the test code says.
-The tests live in `src/gameTest/kotlin` and run in a Gradle test suite named `gameTest`. This suite is not part of `./gradlew build` or `task check`. On GitHub Actions they run for every pull request, and a link to a viewer that collects the results of every version is commented on the PR.
+MineStamp's in-game tests are JUnit tests written with the Kotlin harness of [fukurou](https://github.com/morinoparty/fukurou) v3. fukurou starts a real Paper server and one vanilla Minecraft client per player, and presses keys, sends commands and takes screenshots as the test code says.
+The tests live in `src/gameTest/kotlin` and run in a Gradle test suite named `gameTest`. The suite runs in one test JVM, and because the Minecraft version and the other settings are not task inputs, it always runs and is never restored from the build cache. This suite is not part of `./gradlew build` or `task check`. On GitHub Actions they run for every pull request, and a link to a viewer that collects the results of every version is commented on the PR.
 
 ## 🏟️ Server and tests
 
@@ -29,13 +29,13 @@ When another extension class is added and listed with `@ExtendWith`, each extens
 
 ## 🖥️ Running the tests
 
-The in-game tests need Linux (x86_64) with Xvfb, xdotool, xmodmap and Mesa. They usually run on GitHub Actions. To run them locally, install the following packages and run `task game-test`. To choose a version or other settings, run Gradle directly.
+The in-game tests need Linux (x86_64) with Xvfb, xdotool, xmodmap and Mesa. On a machine without a GPU, they also need Mesa's software Vulkan driver (lavapipe) and `LIBGL_ALWAYS_SOFTWARE=true`. They usually run on GitHub Actions. To run them locally, install the following packages and run `task game-test`. To choose a version or other settings, run Gradle directly.
 
 ```sh
 sudo apt-get install --no-install-recommends -y xvfb xdotool x11-xserver-utils \
   libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libopenal1 libvulkan1 mesa-vulkan-drivers \
   libxrandr2 libxinerama1 libxcursor1 libxi6
-./gradlew gameTest -Pfukurou.acceptEula=true -Pfukurou.minecraftVersion=26.2
+./gradlew gameTest -Pfukurou.acceptEula=true -Pfukurou.minecraftVersion=26.3
 ```
 
 The results are saved in `build/fukurou/out/paper-<version>-stamp-arena/`. The main properties are the following.
@@ -43,7 +43,7 @@ The results are saved in `build/fukurou/out/paper-<version>-stamp-arena/`. The m
 | Property | Meaning |
 | --- | --- |
 | `fukurou.acceptEula` | Setting it to `true` means accepting the Minecraft EULA (required). |
-| `fukurou.minecraftVersion` | The version to start. The default is 26.2. |
+| `fukurou.minecraftVersion` | The version to start. The default is 26.3. |
 | `fukurou.paperChannel` | The least stable channel of Paper builds to use (`stable` / `beta` / `alpha`). The default is `alpha`. |
 | `fukurou.plugin.minestamp` | The plugin JAR to test. The default is the `shadowJar` output. |
 | `fukurou.outDir` | Where the results are written. The default is `build/fukurou/out`. |
@@ -57,18 +57,17 @@ To run only some tests, use Gradle's `--tests` (for example `--tests '*stamp-thi
 
 | Job | Description |
 | --- | --- |
-| `versions` | Decides the list of versions to test with `morinoparty/fukurou/versions` (the default is `26.1-`). |
+| `versions` | Decides the list of versions to test with `morinoparty/fukurou/versions@v3` (the default is `26.1-`). |
 | `build` | Builds the plugin only once. |
-| `test` | For each version, prepares the virtual display and other tools with `morinoparty/fukurou/setup` and runs `./gradlew gameTest`. `StampArena` downloads PacketEvents from its GitHub release. |
-| `deploy` | Builds a viewer of the results of every version and every server with `morinoparty/fukurou/ui`, and uploads it to S3. |
+| `test` | For each version, prepares the virtual display and Mesa's software renderer (lavapipe) with `morinoparty/fukurou/setup@v3` and runs `./gradlew gameTest`. `StampArena` downloads PacketEvents from its GitHub release. |
+| `deploy` | Builds a viewer of the results of every version and every server with `morinoparty/fukurou/ui@v3`, and uploads it to S3. |
 | `preview` | Comments the test counts and a link to the viewer on the PR. |
 | `passed-versions` | Collects the versions whose tests all passed and returns them as the workflow output `passed-versions`. |
 
-MineStamp is built as Java 25 bytecode, which Paper 1.21.4 and older cannot load (`Unsupported class file major version 69`). By default, 26.1 and later (26.1.1, 26.1.2, 26.2, 26.3 and so on) are tested. When the `Game test` workflow is run by hand, the version range, the ids (method names) of the tests to run, tags and the Paper channel can be chosen.
+MineStamp is built as Java 25 bytecode, which Paper 1.21.4 and older cannot load (`Unsupported class file major version 69`). By default, 26.1 and later (26.1.1, 26.1.2, 26.2, 26.3, 26.4 and so on) are tested. When the `Game test` workflow is run by hand, the version range, the ids (method names) of the tests to run, tags and the Paper channel can be chosen.
 
 Running the tests starts a Minecraft server and clients, which means accepting the [Minecraft EULA](https://www.minecraft.net/eula).
 
 ## 🙏 Acknowledgements
 
 This test is based on the in-game test workflow of [sya-ri/ktAdvancements](https://github.com/sya-ri/ktAdvancements/blob/master/.github/workflows/game-test.yml).
-| `passed-versions` | Collects the versions whose tests all passed and returns them as the workflow output `passed-versions`. |

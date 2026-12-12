@@ -28,7 +28,6 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Alice（OP）と Bob が石の柱の上で向かい合う、スタンプ確認用のサーバー。
  *
- * 旧 game-test/fukurou.yml の players / isolation / arena・front-view fixture に相当する。
  * `@ExtendWith(StampArena::class)` を付けたテストクラスはすべてこの 1 台のサーバーを共有する。
  */
 class StampArena : GameServerExtension() {
@@ -41,10 +40,10 @@ class StampArena : GameServerExtension() {
     /**
      * 起動するサーバーの種類。
      *
-     * CI は -Pfukurou.minecraftVersion / -Pfukurou.paperChannel を渡す。省略時（手元）は runServer と同じ 26.2 の alpha までを使う。
+     * CI は -Pfukurou.minecraftVersion / -Pfukurou.paperChannel を渡す。省略時（手元）は runServer と同じ 26.3 の alpha までを使う。
      */
     override fun type(config: FukurouConfig): ServerType =
-        Paper.fromProperties(config, defaultVersion = "26.2", defaultChannel = PaperChannel.Alpha)
+        Paper.fromProperties(config, defaultVersion = "26.3", defaultChannel = PaperChannel.Alpha)
 
     /** サーバーの宣言。プラグインと隔離方法を決める。 */
     override fun ServerSpec.configure() {

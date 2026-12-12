@@ -50,10 +50,10 @@ jobs:
     outputs:
       matrix: ${{ steps.versions.outputs.matrix }}
     steps:
-      # versions・setup・ui の 3 つのアクションは同じ fukurou を使う(fukurou docs/usage.md 参照)。
-      # Kotlin ハーネスと入れ子の artifact には fukurou 2.2 以降が必要
+      # versions・setup・ui の 3 つのアクションは同じ fukurou のタグを使う(fukurou docs/usage.md 参照)。
+      # v3 の setup は Mesa のソフトウェア描画（lavapipe）を入れるため、GPU の無いランナーでも 26.4 のクライアントが起動できる
       - id: versions
-        uses: morinoparty/fukurou/versions@v2
+        uses: morinoparty/fukurou/versions@v3
         with:
           # MineStamp は Java 25 のバイトコードのため、Paper 1.21.4 以前では読み込めない。
           # 既定では Java 25 で動く 26.1 以降（26.1.1・26.1.2・26.2・26.3 …）をテストする
@@ -122,7 +122,7 @@ jobs:
 
       # Xvfb・xdotool・xmodmap・Mesa/lavapipe を入れ、PortableMC とアセットのキャッシュを戻す。
       - id: fukurou
-        uses: morinoparty/fukurou/setup@v2
+        uses: morinoparty/fukurou/setup@v3
         with:
           minecraft-version: ${{ matrix.minecraft-version }}
 
@@ -235,9 +235,9 @@ jobs:
       # "stamp-sleeping-face@1.21.11/stamp-arena" のような一覧
       failed-tests: ${{ steps.ui.outputs.failed-tests }}
     steps:
-      # 入れ子の artifact（1 バージョンに複数のサーバー）を読むには fukurou 2.2 以降の ui が要る
+      # 入れ子の artifact（1 バージョンに複数のサーバー）は v3 の ui が展開する
       - id: ui
-        uses: morinoparty/fukurou/ui@v2
+        uses: morinoparty/fukurou/ui@v3
         with:
           title: MineStamp ${{ needs.build.outputs.sha }}
           # fork からの PR と Dependabot の実行には secret が渡らず aws-access-key-id が空になるため、auto ではアップロードを飛ばす

@@ -28,7 +28,8 @@ group = "dev.nikomaru"
 version = "1.0-SNAPSHOT"
 
 repositories {
-    mavenCentral()
+    // fukurou は JitPack にしかない。Maven Central に問い合わせると 429 (Too Many Requests) で解決が止まることがあるため外す
+    mavenCentral { content { excludeModule("com.github.morinoparty", "fukurou") } }
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://oss.sonatype.org/content/groups/public/")
     maven("https://s01.oss.sonatype.org/content/repositories/snapshots/")
@@ -190,8 +191,10 @@ testing {
                     maxParallelForks = 1
                     forkEvery = 0
                     maxHeapSize = "512m"
-                    // 実機テストは入力が同じでも結果が変わるので毎回実行する
+                    // 実機テストは入力が同じでも結果が変わるので毎回実行する。
+                    // Minecraft のバージョンなどは環境変数で届きタスクの入力ではないため、ビルドキャッシュからも復元させない
                     outputs.upToDateWhen { false }
+                    outputs.cacheIf { false }
                     // CI の timeout-minutes（30）より短くし、強制終了の前に JUnit の XML と result.json を書き終える
                     timeout.set(Duration.ofMinutes(25))
                     testLogging {

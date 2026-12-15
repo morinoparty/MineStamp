@@ -36,7 +36,6 @@ repositories {
     }
     // Maven Central の Google Cloud Storage ミラー (settings.gradle.kts 参照)。429 を避けるため先に見る
     maven("https://maven-central.storage-download.googleapis.com/maven2/")
-    mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://oss.sonatype.org/content/groups/public/")
     maven("https://s01.oss.sonatype.org/content/repositories/snapshots/")
@@ -51,6 +50,8 @@ repositories {
         forRepository { maven("https://repo.codemc.io/repository/maven-releases/") }
         filter { includeGroup("com.github.retrooper") }
     }
+    // ミラーに未反映のものだけ Maven Central に問い合わせる。先に問い合わせると、ほかのリポジトリにある依存でも 429 で止まることがある
+    mavenCentral()
 }
 
 // Paper が起動時に Maven Central から取得するライブラリ。JAR には同梱せず plugin.yml の libraries に列挙する

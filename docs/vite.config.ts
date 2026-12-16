@@ -98,6 +98,7 @@ export default defineConfig({
                 // 英語のトップ。言語の切り替えはリンクではないため、クロールではたどれない
                 { path: "/en/" },
                 { path: "/api/search.json" },
+                { path: "/api/docs.json" },
                 { path: "/llms.txt" },
                 { path: "/llms-full.txt" },
                 // 静的ホスティングが存在しない URL で返すページ (404/index.html ではなく 404.html として出力する)

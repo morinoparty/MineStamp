@@ -1,15 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { i18n } from "@/lib/i18n";
-import { docsLlms } from "@/lib/source";
+import { llmsResponse } from "@/lib/source";
 
+// 既定の言語 (日本語) のページの一覧
 export const Route = createFileRoute("/llms.txt")({
     server: {
         handlers: {
-            GET: async () =>
-                new Response(await docsLlms.index(i18n.defaultLanguage), {
-                    headers: { "Content-Type": "text/plain; charset=utf-8" },
-                }),
+            GET: () => llmsResponse("index", i18n.defaultLanguage),
         },
     },
 });

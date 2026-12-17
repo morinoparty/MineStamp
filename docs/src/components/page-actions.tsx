@@ -17,7 +17,7 @@ interface PageActionsProps {
     locale: Locale;
 }
 
-// メニューの文言。llms-full.txt は日本語のページだけを含むため、英語のページでもその旨を伝える
+// メニューの文言。llms-full.txt は表示中のページと同じ言語のものを使う
 const labels = {
     ja: {
         askAi: "AI に質問",
@@ -33,12 +33,12 @@ const labels = {
     en: {
         askAi: "Ask AI",
         prompt: (llmsFull: string, title: string, page: string) =>
-            `Read ${llmsFull} (the documentation, written in Japanese). I have a question about the "${title}" page (${page}).`,
+            `Read ${llmsFull}. I have a question about the "${title}" page (${page}).`,
         chatgpt: "Ask ChatGPT",
         claude: "Ask Claude",
         gemini: "Copy the prompt and open Gemini",
         cursor: "Ask Cursor",
-        markdown: "View all docs as Markdown (Japanese)",
+        markdown: "View all docs as Markdown",
         github: "Open this page on GitHub",
     },
 } satisfies Record<Locale, unknown>;
@@ -47,7 +47,7 @@ const labels = {
 export function PageActions(props: PageActionsProps) {
     return (
         <div className="not-prose flex flex-row flex-wrap items-center gap-2 border-b pb-6">
-            <MarkdownCopyButton markdownUrl={llmsFullPath} />
+            <MarkdownCopyButton markdownUrl={llmsFullPath(props.locale)} />
             <Popover>
                 <PopoverTrigger className={buttonVariants({ variant: "secondary", size: "sm", className: "gap-2" })}>
                     {labels[props.locale].askAi}
@@ -65,7 +65,7 @@ export function PageActions(props: PageActionsProps) {
 function AskAiMenu({ path, title, locale }: PageActionsProps) {
     const label = labels[locale];
     const { origin, pathname } = window.location;
-    const llmsFullUrl = `${import.meta.env.BASE_URL}${llmsFullPath.slice(1)}`;
+    const llmsFullUrl = `${import.meta.env.BASE_URL}${llmsFullPath(locale).slice(1)}`;
     // ほかのページの内容も踏まえて答えられるよう全文を渡し、そのうえで表示中のページを示す
     const prompt = label.prompt(`${origin}${llmsFullUrl}`, title, `${origin}${pathname}`);
 

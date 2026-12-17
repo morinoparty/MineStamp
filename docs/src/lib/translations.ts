@@ -17,12 +17,12 @@ export const i18nUI = defineI18nUI(i18n, {
         "Search failed, showing results for {query}(search dialog)":
             "検索に失敗したため、{query} の結果を表示しています",
 
-        // ページ上部のコピーボタン (対象は表示中のページではなく、ドキュメント全体の llms-full.txt)
+        // ページ上部のコピーボタン (対象は表示中のページではなく、表示中の言語のドキュメント全体の llms-full.txt)
         "Copy Markdown(page actions)": "全文をコピー",
         "Copied Markdown(page actions)": "コピーしました",
     },
     en: {
         displayName: "English",
-        "Copy Markdown(page actions)": "Copy all docs (Japanese)",
+        "Copy Markdown(page actions)": "Copy all docs",
     },
 });

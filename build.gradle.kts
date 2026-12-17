@@ -221,7 +221,7 @@ sourceSets.main {
         bukkitPluginYaml {
             name = rootProject.name
             version = "versionPlaceholder" // Don't change
-            website = "https://github.com/Nlkomaru/AdvancedShopFinder"
+            website = "https://minestamp.plugin.morino.party/"
             main = "$group.minestamp.MineStamp"
             apiVersion = "1.20"
             // スタンプの描画に PacketEvents が必須のため depend にする

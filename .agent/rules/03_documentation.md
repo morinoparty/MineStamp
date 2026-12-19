@@ -10,6 +10,6 @@
 - なお、文章の文体について、その他の部分で支持があったとしても、ドキュメントに関しては、あくまでも文章の文体で記載してください。
 
 ## コンポーネントの利用
-- コンポーネントは、docs/components/に配置してください。
-- ui libraryとして、shadcn/uiを利用しています。 追加する際は、pnpm dlx shadcn@latest add [component]を実行してください。
-- 上記の理由から、docs/components/ui/は触れないでください。
+- コンポーネントは、docs/src/components/に配置してください。MDX で使うものは docs/src/components/mdx.tsx に登録します。
+- ドキュメントサイトは TanStack Start + Vite+ (vp) + fumadocs-ui で構成されています。UI は fumadocs-ui のコンポーネントを使ってください。
+- docs/ を変更した後は、docs/ で `pnpm run check` と `pnpm run typecheck` を実行してください。

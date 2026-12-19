@@ -89,17 +89,6 @@
 - docs/ を変更した後は、docs/ で `pnpm run check` と `pnpm run typecheck` を実行してください。
 
 
-## ディレクトリ配置規則
-
-- docs/content/docs/ にドキュメントを配置します。
-- src/main/kotlin/dev/nikomaru/minestamp/ にプラグインのソースコードを配置します。
-- src/main/kotlin/dev/nikomaru/minestamp/api/ に外部連携用のコードを配置します。
-- data classはそれぞれのdataパッケージに配置します。
-- 一つのファイルに一つのクラスを配置します。
-- 一パッケージに7つ以上のクラスを記述するのは極力避けてください
-
-
-
 # Gitのルール
 
 ## Repository
@@ -110,6 +99,17 @@
 
 ## Issueについて
 - ラベルがどうしても必要である場合は、.github/labels.jsonに追加してください
+
+
+
+## ディレクトリ配置規則
+
+- docs/content/docs/ にドキュメントを配置します。
+- src/main/kotlin/dev/nikomaru/minestamp/ にプラグインのソースコードを配置します。
+- src/main/kotlin/dev/nikomaru/minestamp/api/ に外部連携用のコードを配置します。
+- data classはそれぞれのdataパッケージに配置します。
+- 一つのファイルに一つのクラスを配置します。
+- 一パッケージに7つ以上のクラスを記述するのは極力避けてください
 
 
 

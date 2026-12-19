@@ -23,6 +23,7 @@ import party.morino.fukurou.server.paper.Paper
 import party.morino.fukurou.server.paper.PaperChannel
 import party.morino.fukurou.world.BlockPos
 import party.morino.fukurou.world.Location
+import java.net.URI
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -61,6 +62,11 @@ class StampArena : GameServerExtension() {
                 )
             )
         }
+        // Paper は libraries を Google のミラーから取るが、AWS SDK の bom-internal が import する junit-bom だけは
+        // ミラーの設定が効かず Maven Central に問い合わせ、CI では 429 でプラグインの読み込みが失敗することがある。
+        // 同じミラーから取った POM を先に libraries/ に置き、Maven Central への問い合わせをなくす。
+        // 空の BOM で代用すると AWS SDK の依存が黙って解決されなくなるため、本物の POM を使う
+        file("libraries/$JUNIT_BOM_POM", URI("$MAVEN_CENTRAL_MIRROR/$JUNIT_BOM_POM").toURL().readText())
         // スタンプのクールダウンは表示 3 秒 + stamp.cooldownSeconds 5 秒 = 8 秒。
         // 前のテストの撮影前の 1.5 秒 + この settle 5 秒 + arena の 2 秒 = 8.5 秒空くので、次のテストの送信時には明けている
         isolation = Isolation.Reset(settle = 5.seconds)
@@ -100,6 +106,16 @@ class StampArena : GameServerExtension() {
     }
 
     companion object {
+        /** Paper が libraries の取得に既定で使う Maven Central のミラー。 */
+        private const val MAVEN_CENTRAL_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2"
+
+        /**
+         * AWS SDK が使う junit-bom の POM。バージョンは software.amazon.awssdk:aws-sdk-java-pom の junit5.version に合わせる。
+         *
+         * ずれてもテストは動くが、server.log に repo.maven.apache.org からの Downloading が再び現れる。
+         */
+        private const val JUNIT_BOM_POM = "org/junit/junit-bom/5.10.3/junit-bom-5.10.3.pom"
+
         /** MineStamp やサーバーが失敗時にチャットへ出す文言（旧シナリオの assert_no_log と同じ。boop の失敗も含む）。 */
         val STAMP_ERRORS =
             Regex(

@@ -11,6 +11,7 @@ package dev.nikomaru.minestamp.boop
 
 import dev.nikomaru.minestamp.boop.data.EmojiPixelGrid
 import dev.nikomaru.minestamp.boop.data.EmojiTextLayout
+import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.format.TextColor
@@ -20,22 +21,27 @@ import kotlin.math.max
 /**
  * ドット絵を、リソースパック無しで Text Display に表示できるテキストへ変換する（純粋関数）。
  *
- * バニラのフォントの寸法（クライアント 26.2 の ascii.png とフォント定義で確認）に合わせている。
- * - 「█」は幅 8 ピクセルのグリフで、送り幅は 9（グリフの右に 1 ピクセルの隙間ができる）
- * - 半角スペースの送り幅は 4、太字にすると太字の分の 1 が足されて 5 になる
+ * フォントは minecraft:uniform（unifont）に固定する。既定のフォント（minecraft:default）のままだと、
+ * クライアントで「ユニコードフォントを強制」を有効にしたプレイヤーには「█」が unifont で描かれ、
+ * 送り幅が 9 から 5 に変わってドット絵が横に潰れる。uniform に固定すれば、設定によらず同じ寸法になる。
+ *
+ * 寸法はクライアント 26.4.1 の UnihexProvider とフォント定義で確認した。
+ * - 「█」は unifont の 8 x 16 のグリフを半分の大きさで描くので、幅 4・高さ 8 で、送り幅は 8 / 2 + 1 = 5
+ * - 半角スペースは default と同じ space プロバイダーで送り幅 4、太字にすると太字の分の 1 が足されて 5 になる
  * - Text Display の行の高さは 10（グリフの高さ 8 + 行間 2）
  *
- * 透明なドットは「太字のスペース + 通常のスペース」（5 + 4 = 9）で「█」1 つと同じ幅を空け、列がずれないようにする。
- * 1 ドットの枠（横 9・縦 10）に対してグリフは 8 x 8 しかないため、残りの隙間は次の 2 つで埋める。
- * - ドットと同じ色の影（右下に 1 ピクセルずれて描かれる）で、右の 1 列と下の 1 行（8 行目）を埋める
- * - 下線（8 行目に引かれ、その影が 9 行目に描かれる）で、行間の最後の 1 行を埋める
+ * 透明なドットは太字のスペース 1 つ（5）で「█」1 つと同じ幅を空け、列がずれないようにする。
+ * 1 ドットの枠（横 5・縦 10）に対してグリフは 4 x 8 しかないため、残りの隙間は次の 2 つで埋める。
+ * - ドットと同じ色の影（unifont では右下に 0.5 ピクセルずれて描かれる）で、右と下を 0.5 ピクセルずつ埋める
+ * - 下線（8 行目に引かれ、その影が 0.5 ピクセル下に描かれる）で、行間を埋める
+ * 影のずれが 0.5 しかないため、列の右と行の下に 0.5 ピクセルの隙間が残る。
  */
 object BoopEmojiText {
     /** ドット 1 つを描く文字（全面が塗られたブロック） */
     const val PIXEL_GLYPH = '█'
 
-    /** 「█」の送り幅（テキストのピクセル） */
-    const val PIXEL_ADVANCE = 9
+    /** 「█」の送り幅（テキストのピクセル、uniform フォント） */
+    const val PIXEL_ADVANCE = 5
 
     /** Text Display の 1 行の高さ（テキストのピクセル） */
     const val LINE_HEIGHT = 10
@@ -46,8 +52,11 @@ object BoopEmojiText {
     // 行幅に足す余裕。影の分などで行幅ちょうどだと折り返されることがあるため
     private const val LINE_WIDTH_MARGIN = 16
 
-    // 透明なドットを空けるための半角スペース（太字と通常の 2 つで 1 ドット分）
+    // 透明なドットを空けるための半角スペース（太字にすると 1 つで 1 ドット分）
     private const val SPACE = " "
+
+    // 寸法がクライアントの設定で変わらないよう、ドット絵のテキストに使うフォント
+    private val UNIFORM_FONT = Key.key("uniform")
 
     // 影の色を不透明にするためのアルファ値
     private const val OPAQUE_ALPHA = 0xFF shl 24
@@ -59,7 +68,7 @@ object BoopEmojiText {
      * 各行の右端にある透明なドットは描かない（左揃えで表示するため、右側を空けなくても列はずれない）。
      *
      * @param grid ドット絵
-     * @return 行ごとに改行で区切ったテキスト。Text Display は左揃え・影ありで表示すること
+     * @return 行ごとに改行で区切ったテキスト（フォントは uniform）。Text Display は左揃え・影ありで表示すること
      */
     fun build(grid: EmojiPixelGrid): Component {
         // TextComponent.Builder#build は Adventure のバージョンで戻り値の型が変わり、古い Paper で NoSuchMethodError になる。
@@ -79,7 +88,8 @@ object BoopEmojiText {
                 column = end
             }
         }
-        return Component.textOfChildren(*children.toTypedArray())
+        // 子はすべて親のフォントを引き継ぐので、まとめた親に uniform を指定する
+        return Component.textOfChildren(*children.toTypedArray()).font(UNIFORM_FONT)
     }
 
     /**
@@ -95,9 +105,8 @@ object BoopEmojiText {
         count: Int
     ) {
         if (color == null) {
-            // 太字のスペース（5）と通常のスペース（4）で「█」と同じ 9 ピクセルを空ける
+            // 太字のスペース（5）で「█」と同じ 5 ピクセルを空ける
             children.add(Component.text(SPACE.repeat(count)).decoration(TextDecoration.BOLD, true))
-            children.add(Component.text(SPACE.repeat(count)).decoration(TextDecoration.BOLD, false))
             return
         }
         // 影をドットと同じ色にして右と下の 1 ピクセルの隙間を埋め、下線（とその影）で行間を埋める
@@ -113,7 +122,7 @@ object BoopEmojiText {
     /**
      * ドット絵を、長いほうの辺が指定した大きさになるように表示するための大きさと位置を求める。
      *
-     * ドット 1 つは横 [PIXEL_ADVANCE]・縦 [LINE_HEIGHT] ピクセルなので、縦の倍率を 9/10 にして正方形に見せる。
+     * ドット 1 つは横 [PIXEL_ADVANCE]・縦 [LINE_HEIGHT] ピクセルなので、縦の倍率を 5/10 にして正方形に見せる。
      * Text Display のテキストはエンティティの位置から上へ描かれるため、縦の中心が位置に来るよう下へずらす。
      *
      * @param grid ドット絵

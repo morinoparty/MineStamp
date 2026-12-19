@@ -16,6 +16,8 @@ import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as DocsSplatRouteImport } from './routes/_docs/$'
 import { Route as ApiDocsDotjsonRouteImport } from './routes/api/docs[.]json'
 import { Route as ApiSearchDotjsonRouteImport } from './routes/api/search[.]json'
+import { Route as EnLlmsFullDottxtRouteImport } from './routes/en/llms-full[.]txt'
+import { Route as EnLlmsDottxtRouteImport } from './routes/en/llms[.]txt'
 
 const R404Route = R404RouteImport.update({
   id: '/404',
@@ -51,6 +53,16 @@ const ApiSearchDotjsonRoute = ApiSearchDotjsonRouteImport.update({
   path: '/api/search.json',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnLlmsFullDottxtRoute = EnLlmsFullDottxtRouteImport.update({
+  id: '/en/llms-full.txt',
+  path: '/en/llms-full.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnLlmsDottxtRoute = EnLlmsDottxtRouteImport.update({
+  id: '/en/llms.txt',
+  path: '/en/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/404': typeof R404Route
@@ -60,6 +72,8 @@ export interface FileRoutesByFullPath {
   '/$': typeof DocsSplatRoute
   '/api/docs.json': typeof ApiDocsDotjsonRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
+  '/en/llms-full.txt': typeof EnLlmsFullDottxtRoute
+  '/en/llms.txt': typeof EnLlmsDottxtRoute
 }
 export interface FileRoutesByTo {
   '/404': typeof R404Route
@@ -69,6 +83,8 @@ export interface FileRoutesByTo {
   '/$': typeof DocsSplatRoute
   '/api/docs.json': typeof ApiDocsDotjsonRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
+  '/en/llms-full.txt': typeof EnLlmsFullDottxtRoute
+  '/en/llms.txt': typeof EnLlmsDottxtRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -79,6 +95,8 @@ export interface FileRoutesById {
   '/_docs/$': typeof DocsSplatRoute
   '/api/docs.json': typeof ApiDocsDotjsonRoute
   '/api/search.json': typeof ApiSearchDotjsonRoute
+  '/en/llms-full.txt': typeof EnLlmsFullDottxtRoute
+  '/en/llms.txt': typeof EnLlmsDottxtRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -90,6 +108,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/api/docs.json'
     | '/api/search.json'
+    | '/en/llms-full.txt'
+    | '/en/llms.txt'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/404'
@@ -99,6 +119,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/api/docs.json'
     | '/api/search.json'
+    | '/en/llms-full.txt'
+    | '/en/llms.txt'
   id:
     | '__root__'
     | '/404'
@@ -108,6 +130,8 @@ export interface FileRouteTypes {
     | '/_docs/$'
     | '/api/docs.json'
     | '/api/search.json'
+    | '/en/llms-full.txt'
+    | '/en/llms.txt'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -117,6 +141,8 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   ApiDocsDotjsonRoute: typeof ApiDocsDotjsonRoute
   ApiSearchDotjsonRoute: typeof ApiSearchDotjsonRoute
+  EnLlmsFullDottxtRoute: typeof EnLlmsFullDottxtRoute
+  EnLlmsDottxtRoute: typeof EnLlmsDottxtRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -170,6 +196,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSearchDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/llms-full.txt': {
+      id: '/en/llms-full.txt'
+      path: '/en/llms-full.txt'
+      fullPath: '/en/llms-full.txt'
+      preLoaderRoute: typeof EnLlmsFullDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/llms.txt': {
+      id: '/en/llms.txt'
+      path: '/en/llms.txt'
+      fullPath: '/en/llms.txt'
+      preLoaderRoute: typeof EnLlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -190,6 +230,8 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   ApiDocsDotjsonRoute: ApiDocsDotjsonRoute,
   ApiSearchDotjsonRoute: ApiSearchDotjsonRoute,
+  EnLlmsFullDottxtRoute: EnLlmsFullDottxtRoute,
+  EnLlmsDottxtRoute: EnLlmsDottxtRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
